@@ -184,7 +184,13 @@ func main() {
 	} else {
 		w = bufio.NewWriterSize(out, 16384)
 	}
-	defer w.Flush() // nolint: errcheck
+	exit := ctx.Exit
+	// Exiting skips deferred calls, so flush anything already formatted.
+	ctx.Exit = func(code int) {
+		_ = w.Flush()
+		exit(code)
+	}
+	defer func() { ctx.FatalIfErrorf(w.Flush()) }()
 
 	switch {
 	case cli.JSON:
@@ -204,6 +210,7 @@ func main() {
 	}
 	if cli.HTMLLinesStyle != "" {
 		builder.Add(chroma.LineNumbers, cli.HTMLLinesStyle)
+		builder.Add(chroma.LineNumbersTable, cli.HTMLLinesStyle)
 	}
 	style, err := builder.Build()
 	ctx.FatalIfErrorf(err)
