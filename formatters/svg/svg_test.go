@@ -50,6 +50,18 @@ func TestFontFamilyIsEscaped(t *testing.T) {
 	}
 }
 
+func TestInvalidXMLCharactersAreReplaced(t *testing.T) {
+	style, err := chroma.NewStyle("test", chroma.StyleEntries{chroma.Comment: "bg:#ff0000"})
+	assert.NoError(t, err)
+	w := &strings.Builder{}
+	assert.NoError(t, New().Format(w, style, chroma.Literator(
+		chroma.Token{Type: chroma.Text, Value: "a\fb\x00c\x1bd\uffffe\xfff\tg\u00e9\U0001f600\n"},
+		chroma.Token{Type: chroma.Comment, Value: "\f\n"},
+	)))
+	decodeSVG(t, w.String())
+	assert.Contains(t, w.String(), "a\ufffdb\ufffdc\ufffdd\ufffde\ufffdf&#160;&#160;&#160;&#160;g\u00e9\U0001f600\n")
+}
+
 func TestUnsetColoursAreOmitted(t *testing.T) {
 	style, err := chroma.NewStyle("bare", chroma.StyleEntries{chroma.Keyword: "bold"})
 	assert.NoError(t, err)

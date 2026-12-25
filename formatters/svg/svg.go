@@ -12,6 +12,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v3"
 )
@@ -86,9 +87,18 @@ var svgEscaper = strings.NewReplacer(
 	`	`, "&#160;&#160;&#160;&#160;",
 )
 
-// EscapeString escapes special characters.
+// EscapeString escapes special characters, and replaces those XML cannot represent with U+FFFD.
 func escapeString(s string) string {
-	return svgEscaper.Replace(s)
+	return svgEscaper.Replace(strings.Map(replaceInvalidXML, s))
+}
+
+// replaceInvalidXML returns r if it is an XML 1.0 Char, otherwise U+FFFD.
+func replaceInvalidXML(r rune) rune {
+	switch {
+	case r == '\t', r == '\n', r == '\r', r >= 0x20 && r != 0xfffe && r != 0xffff:
+		return r
+	}
+	return utf8.RuneError
 }
 
 // cssStringEscaper escapes a value for a single-quoted CSS string.
