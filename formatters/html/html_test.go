@@ -214,6 +214,41 @@ func TestWithCustomCSSStyleInheritance(t *testing.T) {
 	assert.True(t, regexp.MustCompile(` <span style=".*;background:blue;color:tomato">&#34;FOO&#34;</span>`).MatchString(buf.String()))
 }
 
+func TestCSSDeclarationsAreSeparated(t *testing.T) {
+	style := chroma.MustNewStyle("test", chroma.StyleEntries{
+		chroma.Background: "#111111 bg:#eeeeee",
+		chroma.LineLink:   "#ff0000",
+	})
+	f := New(WithClasses(true), WithCSSComments(false), WithCustomCSS(map[chroma.TokenType]string{
+		chroma.PreWrapper:          `padding: 1em`,
+		chroma.Literal:             `opacity: 0.9`,
+		chroma.LiteralString:       `background: blue`,
+		chroma.LiteralStringDouble: `color: tomato`,
+	}))
+
+	var buf bytes.Buffer
+	assert.NoError(t, f.WriteCSS(&buf, style))
+
+	css := buf.String()
+	assert.Contains(t, css, ".chroma { padding: 1em; color: #111111; background-color: #eeeeee; -webkit-text-size-adjust: none }\n")
+	assert.Contains(t, css, ".chroma .s2 { opacity: 0.9; background: blue; color: tomato }\n")
+	assert.Contains(t, css, ".chroma .lnlinks { outline: none; text-decoration: none; color: inherit; color: #ff0000 }\n")
+}
+
+func TestInlineCustomCSSIsEscaped(t *testing.T) {
+	const font = `font-family: "Fira Code", 'Menlo'`
+	f := New(WithCustomCSS(map[chroma.TokenType]string{chroma.Keyword: font}))
+
+	var buf bytes.Buffer
+	err := f.Format(&buf, styles.Fallback, chroma.Literator(chroma.Token{Type: chroma.Keyword, Value: "if"}))
+	assert.NoError(t, err)
+	assert.Contains(t, buf.String(), `font-family:&#34;Fira Code&#34;, &#39;Menlo&#39;">if</span>`)
+
+	buf.Reset()
+	assert.NoError(t, f.WriteCSS(&buf, styles.Fallback))
+	assert.Contains(t, buf.String(), `font-family:"Fira Code", 'Menlo' }`)
+}
+
 func TestWrapLongLines(t *testing.T) {
 	f := New(WithClasses(false), WrapLongLines(true))
 	it, err := lexers.Get("go").Tokenise("package main\nfunc main()\n{\nprintln(\"hello world\")\n}\n")

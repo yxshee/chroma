@@ -586,26 +586,22 @@ func (f *Formatter) styleToCSS(style *chroma.Style) map[chroma.TokenType]string 
 		}
 		if tokenCategory != tokenSubCategory {
 			if css, ok := f.customCSS[tokenSubCategory]; ok {
-				classes[t] += css
+				classes[t] = joinCSS(classes[t], css)
 			}
 		}
 		// Add custom CSS provided by user
 		if css, ok := f.customCSS[t]; ok {
-			classes[t] += css
+			classes[t] = joinCSS(classes[t], css)
 		}
 
 		if !f.allClasses && entry.IsZero() && classes[t] == `` {
 			continue
 		}
 
-		styleEntryCSS := StyleEntryToCSS(entry)
-		if styleEntryCSS != `` && classes[t] != `` {
-			styleEntryCSS += `;`
-		}
-		classes[t] = styleEntryCSS + classes[t]
+		classes[t] = joinCSS(StyleEntryToCSS(entry), classes[t])
 	}
 	classes[chroma.Background] += `;` + f.tabWidthStyle()
-	classes[chroma.PreWrapper] += classes[chroma.Background]
+	classes[chroma.PreWrapper] = joinCSS(classes[chroma.PreWrapper], classes[chroma.Background])
 	classes[chroma.PreWrapper] += ` -webkit-text-size-adjust: none;`
 	// Make PreWrapper a grid to show highlight style with full width.
 	if len(f.highlightRanges) > 0 && f.customCSS[chroma.PreWrapper] == `` {
@@ -632,8 +628,17 @@ func (f *Formatter) styleToCSS(style *chroma.Style) map[chroma.TokenType]string 
 	classes[chroma.LineHighlight] = `display: flex; ` + classes[chroma.LineHighlight]
 	classes[chroma.LineTable] = "border-spacing: 0; padding: 0; margin: 0; border: 0;" + classes[chroma.LineTable]
 	classes[chroma.LineTableTD] = "vertical-align: top; padding: 0; margin: 0; border: 0;" + classes[chroma.LineTableTD]
-	classes[chroma.LineLink] = "outline: none; text-decoration: none; color: inherit" + classes[chroma.LineLink]
+	classes[chroma.LineLink] = "outline: none; text-decoration: none; color: inherit;" + classes[chroma.LineLink]
 	return classes
+}
+
+// joinCSS joins two lists of CSS declarations, either of which may be empty or
+// lack a trailing semicolon.
+func joinCSS(a, b string) string {
+	if a == "" || b == "" {
+		return a + b
+	}
+	return a + ";" + b
 }
 
 // StyleEntryToCSS converts a chroma.StyleEntry to CSS attributes.
@@ -725,7 +730,12 @@ func (l *styleCache) get(style *chroma.Style, compress bool) map[chroma.TokenTyp
 	// No entry, create one.
 	cached := l.f.styleToCSS(style)
 	for t, style := range cached {
-		cached[t] = formatStyle(style, !l.f.classes || compress)
+		style = formatStyle(style, !l.f.classes || compress)
+		if compress && !l.f.classes {
+			// These are written to style attributes, while uncompressed styles are written as CSS.
+			style = html.EscapeString(style)
+		}
+		cached[t] = style
 	}
 	// Evict the oldest entry.
 	if len(l.cache) >= styleCacheLimit {
