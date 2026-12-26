@@ -1,0 +1,3 @@
+new BigInt64Array([BigInt(1)]);
+new Uint8ClampedArray(4);
+let BigIntValue, BigInt$, Uint8ClampedArray2, BigInt·count, BigInt\u0041;

@@ -341,6 +341,9 @@
       <rule words="true false null NaN Infinity undefined" suffix="\b">
         <token type="KeywordConstant"/>
       </rule>
+      <rule words="BigInt Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array Float16Array Float32Array Float64Array BigInt64Array BigUint64Array" suffix="(?!\\u[a-fA-F0-9]{4}|\$|[\w\p{Nl}\p{Mc}\p{Other_ID_Start}\p{Other_ID_Continue}\u30fb\uff65-[\p{Pattern_Syntax}]])">
+        <token type="NameBuiltin"/>
+      </rule>
       <rule words="Array Boolean Date Error Function Math netscape Number Object Packages RegExp String Promise Proxy sun decodeURI decodeURIComponent encodeURI encodeURIComponent Error eval isFinite isNaN isSafeInteger parseFloat parseInt document this window" suffix="\b">
         <token type="NameBuiltin"/>
       </rule>
